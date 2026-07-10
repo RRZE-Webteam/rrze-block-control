@@ -1,5 +1,12 @@
 document.addEventListener('DOMContentLoaded', function () {
 
+    const independentBlocks = (window.rrze_block_control &&
+        window.rrze_block_control.independentBlocks) || [];
+
+    function isIndependent(slug) {
+        return independentBlocks.includes(slug);
+    }
+
     /*
      * -----------------------------------------
      * Helper: Convert comma list to clean array
@@ -37,12 +44,16 @@ document.addEventListener('DOMContentLoaded', function () {
      * Get checkbox inside label by slug
      * -----------------------------------------
      */
-    function getCheckbox(slug) {
-        const label = getLabel(slug);
-        if (!label) return null;
-
-        return label.querySelector('input[type="checkbox"]');
+    function getCheckboxes(slug) {
+        if (!slug) return [];
+        try {
+            return Array.from(document.querySelectorAll('[data-block="' + CSS.escape(slug) + '"] input[type="checkbox"]'
+        ));
+        } catch (e) {
+            return [];
+        }
     }
+
 
     /*
      * -----------------------------------------
@@ -51,6 +62,8 @@ document.addEventListener('DOMContentLoaded', function () {
      */
     function activateParents(slug) {
 
+        if (isIndependent(slug)) return; // stop cascading upward
+
         const label = getLabel(slug);
         if (!label) return;
 
@@ -58,12 +71,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
         parents.forEach(function (parentSlug) {
 
-            const parentCheckbox = getCheckbox(parentSlug);
-            if (!parentCheckbox) return;
+            const parentCheckboxes = getCheckboxes(parentSlug);
+            if (!parentCheckboxes.length) return;
 
-            if (!parentCheckbox.checked) {
-                parentCheckbox.checked = true;
-            }
+            parentCheckboxes.forEach(function (cb) {
+                if (!cb.checked) cb.checked = true;
+            });
 
             activateParents(parentSlug);
         });
@@ -75,22 +88,24 @@ document.addEventListener('DOMContentLoaded', function () {
      * -----------------------------------------
      */
     function toggleChildren(slug, state) {
+        const labels = document.querySelectorAll(
+            '[data-block="' + CSS.escape(slug) + '"]'
+        );
+        if (!labels.length) return;
 
-        const label = getLabel(slug);
-        if (!label) return;
+        const children = parseList(labels[0].dataset.children);
 
-        const children = parseList(label.dataset.children);
+        labels.forEach(function (label) {
+            const cb =
+                label.querySelector('input[type="checkbox"]');
+            if (cb) cb.checked = state;
+        });
 
         children.forEach(function (childSlug) {
-
-            const childCheckbox = getCheckbox(childSlug);
-            if (!childCheckbox) return;
-
-            childCheckbox.checked = state;
-
             toggleChildren(childSlug, state);
         });
     }
+
 
     /*
      * -----------------------------------------
@@ -99,6 +114,8 @@ document.addEventListener('DOMContentLoaded', function () {
      * -----------------------------------------
      */
     function deactivateParents(slug) {
+
+        if (isIndependent(slug)) return; // stop cascading upward
 
         const label = getLabel(slug);
         if (!label) return;
@@ -130,10 +147,12 @@ document.addEventListener('DOMContentLoaded', function () {
             // If no child is checked → deactivate parent
             if (!anyChecked) {
 
-                const parentCheckbox = getCheckbox(parentSlug);
-                if (!parentCheckbox) return;
+                const parentCheckboxes = getCheckboxes(parentSlug);
+                if (!parentCheckboxes.length) return;
 
-                parentCheckbox.checked = false;
+                parentCheckboxes.forEach(function (cb) {
+                    cb.checked = false;
+                });
 
                 deactivateParents(parentSlug);
             }
@@ -180,7 +199,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const fieldset = button.closest('.bc-block-category');
             if (!fieldset) return;
 
-            const checkboxes = fieldset.querySelectorAll('.input[name="blocks[]"]');
+            const checkboxes = fieldset.querySelectorAll('input[name="blocks[]"]');
             const hideAll = !button.classList.contains('is-active');
 
             checkboxes.forEach(function (checkbox) {

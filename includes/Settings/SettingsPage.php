@@ -35,6 +35,23 @@ class SettingsPage
     }
 
     /**
+     * Block slugs that are excluded from parent/child cascade
+    toggling.
+     * These blocks can be toggled independently regardless of
+    their parent state.
+     *
+     * @return string[]
+     */
+    private function getIndependentBlockSlugs(): array
+    {
+        return [
+            'rrze-elements/accordions',
+            //'rrze-elements/accordion',
+        ];
+    }
+
+
+    /**
      * Enqueue admin CSS for the settings page.
      *
      * This method loads the admin stylesheet only in the WordPress backend.
@@ -63,6 +80,12 @@ class SettingsPage
             filemtime(dirname(__DIR__, 2) . '/assets/js/admin.js'),
             true
         );
+
+        wp_localize_script('rrze-block-control-admin-js',
+            'rrze_block_control', [
+                'independentBlocks' => $this->getIndependentBlockSlugs(),
+            ]);
+
     }
 
 
@@ -338,20 +361,36 @@ class SettingsPage
             echo '<div class="bc-block-grid">';
 
             $childrenMap = $this->buildChildrenMap($blocks);
-            $rootBlocks  = [];
+            $rootBlocks = [];
             $childBlocks = [];
+
+            $slugsInCategory = array_column($blocks, 'slug');
 
             foreach ($blocks as $block) {
                 if (!empty($block['parent'])) {
+                    $parentInCategory = false;
                     foreach ($block['parent'] as $parentSlug) {
-                        $childBlocks[$parentSlug][] = $block;
+                        if (in_array($parentSlug, $slugsInCategory,
+                            true)) {
+                            $parentInCategory = true;
+                            break;
+                        }
+                    }
+                    if ($parentInCategory) {
+                        foreach ($block['parent'] as $parentSlug) {
+                            $childBlocks[$parentSlug][] = $block;
+                        }
+                    } else {
+                        // Parent is in a different category — treat as root
+                        $rootBlocks[] = $block;
                     }
                 } else {
                     $rootBlocks[] = $block;
                 }
             }
 
-            $rootBlocksWithChildren    = [];
+
+            $rootBlocksWithChildren = [];
             $rootBlocksWithoutChildren = [];
 
             foreach ($rootBlocks as $block) {
@@ -425,8 +464,7 @@ class SettingsPage
      * @param array $childBlocks
      * @return void
      */
-    private function renderBlockItemRecursive(array $block, array
-                                                    $restrictedBlockSlugs, array $childrenMap, array $childBlocks):
+    private function renderBlockItemRecursive(array $block, array $restrictedBlockSlugs, array $childrenMap, array $childBlocks):
     void
     {
         $this->renderBlockItem($block, $restrictedBlockSlugs,
@@ -441,7 +479,6 @@ class SettingsPage
             echo '</div>';
         }
     }
-
 
 
     /**
