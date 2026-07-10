@@ -145,7 +145,7 @@ document.addEventListener('DOMContentLoaded', function () {
      * Checkbox change handler
      * -----------------------------------------
      */
-    document.querySelectorAll('.bc-block-grid input[type="checkbox"]').forEach(function (checkbox) {
+    document.querySelectorAll('input[name="blocks[]"]').forEach(function (checkbox) {
 
         checkbox.addEventListener('change', function () {
 
@@ -180,7 +180,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const fieldset = button.closest('.bc-block-category');
             if (!fieldset) return;
 
-            const checkboxes = fieldset.querySelectorAll('.bc-block-grid input[type="checkbox"]');
+            const checkboxes = fieldset.querySelectorAll('.input[name="blocks[]"]');
             const hideAll = !button.classList.contains('is-active');
 
             checkboxes.forEach(function (checkbox) {

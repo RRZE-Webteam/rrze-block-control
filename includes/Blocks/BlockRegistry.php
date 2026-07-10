@@ -89,6 +89,7 @@ class BlockRegistry
                 'slug' => $blockSlug,
                 'title' => $title,
                 'parent' => is_array($parent) ? $parent : [],
+                'description' => $blockType->description ?? '',
             ];
         }
         foreach ($groupedBlocks as $category => $blocks) {
@@ -147,6 +148,7 @@ class BlockRegistry
 
         return array_values(array_diff($currentSlugs, $knownSlugs));
     }
+
 
     /**
      * Admin Notice!

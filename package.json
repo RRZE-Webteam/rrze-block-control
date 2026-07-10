@@ -1,9 +1,16 @@
 {
-  "name": "baseline",
-  "version": "0.0.1",
+  "name": "rrze-block-control",
+  "version": "1.1.0",
   "description": "A plugin to improve the UX of the BlockEditor by reducing clutter, whenever wanted.",
   "main": "rrze-block-control.php",
   "textdomain": "rrze-block-control",
+  "author": {
+    "name": "RRZE-Webteam <webmaster@fau.de>",
+    "url": "https://www.wp.rrze.fau.de"
+  },
+  "license": "GNU General Public License v3",
+  "licenseurl": "http://www.gnu.org/licenses/gpl-3.0.html",
+  "tags": "Plugin, WordPress, FAUbox, Cloud, RRZE, FAU",
   "scripts": {
     "setup": "composer install",
     "build": "wp-scripts build",
@@ -12,10 +19,14 @@
   "browserslist": [
     "last 3 years"
   ],
+  "compatibility": {
+    "wprequires": "6.7",
+    "wptestedup": "7.0",
+    "phprequires": "8.2"
+  },
   "supports": {
     "email": "webmaster@fau.de"
   },
-  "license": "GNU General Public License v3",
   "devDependencies": {
     "@types/node": "^24.9.1",
     "@types/wordpress__block-editor": "^14.21.0",

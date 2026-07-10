@@ -9,16 +9,11 @@ class ComposerStaticInitf48957cafaac61ce949c6827d92450fb
     public static $prefixLengthsPsr4 = array (
         'R' => 
         array (
-            'RRZE\\BlockControl\\Blocks\\' => 25,
             'RRZE\\BlockControl\\' => 18,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'RRZE\\BlockControl\\Blocks\\' => 
-        array (
-            0 => __DIR__ . '/../..' . '/includes/Blocks',
-        ),
         'RRZE\\BlockControl\\' => 
         array (
             0 => __DIR__ . '/../..' . '/includes',

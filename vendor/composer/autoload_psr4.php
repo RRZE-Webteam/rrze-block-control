@@ -6,6 +6,5 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
-    'RRZE\\BlockControl\\Blocks\\' => array($baseDir . '/includes/Blocks'),
     'RRZE\\BlockControl\\' => array($baseDir . '/includes'),
 );

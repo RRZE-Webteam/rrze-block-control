@@ -330,65 +330,64 @@ class SettingsPage
 
         foreach ($blocksByCategory as $category => $blocks) {
 
-
             $label = Helper::getCategoryLabel($category);
 
-            echo '<fieldset  class="bc-block-category">';
-            echo '<legend><strong>' . esc_html($label) . '</strong></legend>';
+            echo '<fieldset class="bc-block-category">';
+            echo '<legend><strong>' . esc_html($label) .
+                '</strong></legend>';
             echo '<div class="bc-block-grid">';
 
-            /*
-             * ---------------------------------------
-             * parent-child structure
-             * ---------------------------------------
-             */
-
             $childrenMap = $this->buildChildrenMap($blocks);
+            $rootBlocks  = [];
+            $childBlocks = [];
 
             foreach ($blocks as $block) {
-
-                $slug = $block['slug'];
-                $title = $block['title'] ?? '';
-
-                if ($title === '') {
-                    continue;
-                }
-                $restrictedMap = array_flip($restrictedBlockSlugs);
-                $isRestricted = isset($restrictedMap[$slug]);
-                $isChecked = !$isRestricted;
-                $classes = 'bc-block-item' . ($isChecked ? ' is-checked' : '');
-
-                $data = ' data-block="' . esc_attr($slug) . '"';
-
-
-                //If block has children in this category
-                if (!empty($childrenMap[$slug])) {
-                    $data .= ' data-children="' . esc_attr(implode(',', $childrenMap[$slug])) . '"';
-                }
-
-                // If block has parent
                 if (!empty($block['parent'])) {
-                    $data .= ' data-parents="' . esc_attr(implode(',', $block['parent'])) . '"';
-                    $classes .= ' bc-block-item-child';
+                    foreach ($block['parent'] as $parentSlug) {
+                        $childBlocks[$parentSlug][] = $block;
+                    }
+                } else {
+                    $rootBlocks[] = $block;
                 }
-
-                echo '<label class="' . esc_attr($classes) . '"' . $data . '>';
-                echo '<input type="checkbox" name="blocks[]" value="' . esc_attr($slug) . '" ' . checked($isChecked, true, false) . '>';
-                echo ' <span class="bc-block-title">' . esc_html($title) . '</span>';
-                echo '</label>';
             }
 
-            echo '</div>';
+            $rootBlocksWithChildren    = [];
+            $rootBlocksWithoutChildren = [];
 
+            foreach ($rootBlocks as $block) {
+                if (!empty($childBlocks[$block['slug']])) {
+                    $rootBlocksWithChildren[] = $block;
+                } else {
+                    $rootBlocksWithoutChildren[] = $block;
+                }
+            }
+
+            // Standalone root blocks in grid
+            foreach ($rootBlocksWithoutChildren as $block) {
+                $this->renderBlockItem($block, $restrictedBlockSlugs,
+                    $childrenMap);
+            }
+
+            echo '</div>'; // close .bc-block-grid
+
+            // Parent-child groups below grid
+            if (!empty($rootBlocksWithChildren)) {
+                echo '<div class="bc-block-parent-groups">';
+                foreach ($rootBlocksWithChildren as $block) {
+                    echo '<div class="bc-block-group">';
+                    $this->renderBlockItemRecursive($block,
+                        $restrictedBlockSlugs, $childrenMap, $childBlocks);
+                    echo '</div>';
+                }
+                echo '</div>';
+            }
 
             // Select toggle
             echo '<div class="bc-category-actions">';
             echo '<button type="button" class="bc-select-all-category bc-toggle">';
             echo '<span class="bc-toggle-knob" aria-hidden="true"></span>';
             echo '</button>';
-            echo '<span class="bc-toggle-label">'
-                . esc_html__('Hide all blocks', 'rrze-block-control')
-                . '</span>';
+            echo '<span class="bc-toggle-label">' . esc_html__('Hide all blocks', 'rrze-block-control') . '</span>';
             echo '</div>';
 
             echo '</fieldset>';
@@ -396,20 +395,18 @@ class SettingsPage
         }
     }
 
-        /**
-         * Builds a map of parent block slugs to their child block slugs.
-         *
-         * This allows the UI to know which blocks depend on others.
-         *
-         * @param array $blocks List of blocks in the current category.
-         * @return array Map of parentSlug => [childSlug, childSlug]
-         */
-        private function buildChildrenMap(array $blocks): array
+
+    /**
+     * Builds a map of parent block slugs to their child block slugs.
+     *
+     * @param array $blocks List of blocks in the current category.
+     * @return array Map of parentSlug => [childSlug, childSlug]
+     */
+    private function buildChildrenMap(array $blocks): array
     {
         $map = [];
 
         foreach ($blocks as $block) {
-
             foreach ($block['parent'] ?? [] as $parentSlug) {
                 $map[$parentSlug][] = $block['slug'];
             }
@@ -418,7 +415,97 @@ class SettingsPage
         return $map;
     }
 
+
+    /**
+     * Renders a block item and recursively renders its children.
+     *
+     * @param array $block
+     * @param array $restrictedBlockSlugs
+     * @param array $childrenMap
+     * @param array $childBlocks
+     * @return void
+     */
+    private function renderBlockItemRecursive(array $block, array
+                                                    $restrictedBlockSlugs, array $childrenMap, array $childBlocks):
+    void
+    {
+        $this->renderBlockItem($block, $restrictedBlockSlugs,
+            $childrenMap);
+
+        if (!empty($childBlocks[$block['slug']])) {
+            echo '<div class="bc-block-children">';
+            foreach ($childBlocks[$block['slug']] as $child) {
+                $this->renderBlockItemRecursive($child,
+                    $restrictedBlockSlugs, $childrenMap, $childBlocks);
+            }
+            echo '</div>';
+        }
+    }
+
+
+
+    /**
+     * Renders a single block item as a labeled checkbox.
+     *
+     * @param array $block Block data (slug, title,parent, description).
+     * @param array $restrictedBlockSlugs Slugs restricted for the current role.
+     * @param array $childrenMap Map of parent slug to child slugs.
+     * @return void
+     */
+    private function renderBlockItem(array $block, array $restrictedBlockSlugs, array $childrenMap): void
+    {
+        $slug = $block['slug'];
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            echo '<!-- ' . esc_html($slug) . ' | parents: ' .
+                esc_html(json_encode($block['parent'])) . ' -->';
+        }
+
+        $title = $block['title'] ?? '';
+
+        if ($title === '') {
+            return;
+        }
+
+        $restrictedMap = array_flip($restrictedBlockSlugs);
+        $isRestricted = isset($restrictedMap[$slug]);
+        $isChecked = !$isRestricted;
+        $classes = 'bc-block-item' . ($isChecked ? ' is-checked' :
+                '');
+
+        $data = ' data-block="' . esc_attr($slug) . '"';
+
+        if (!empty($childrenMap[$slug])) {
+            $data .= ' data-children="' . esc_attr(implode(',',
+                    $childrenMap[$slug])) . '"';
+        }
+
+        if (!empty($block['parent'])) {
+            $data .= ' data-parents="' . esc_attr(implode(',',
+                    $block['parent'])) . '"';
+            $classes .= ' bc-block-item-child';
+        }
+
+        $description = $block['description'] ?? '';
+
+        echo '<label class="' . esc_attr($classes) . '"' . $data . '>';
+        echo '<input type="checkbox" name="blocks[]" value="' .
+            esc_attr($slug) . '" ' . checked($isChecked, true, false) . '>';
+        echo ' <span class="bc-block-title">' . esc_html($title) . '</span>';
+
+        if ($description !== '') {
+            echo '<span class="bc-block-info" tabindex="0">';
+            echo '<span class="dashicons dashicons-info-outline bc-block-info-trigger" aria-hidden="true"></span>';
+            echo '<span class="bc-block-tooltip" role="tooltip">';
+            echo '<span class="bc-block-tooltip-text">' .
+                esc_html($description) . '</span>';
+            echo '</span>';
+            echo '</span>';
+        }
+
+        echo '</label>';
+    }
 }
+
 
 
 
