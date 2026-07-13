@@ -60,49 +60,48 @@ document.addEventListener('DOMContentLoaded', function () {
      * Activate parents recursively (UPWARD)
      * -----------------------------------------
      */
-    function activateParents(slug) {
+    function activateParents(slug, visited = new Set()) {
+        if (visited.has(slug)) return;
+        visited.add(slug);
 
-        if (isIndependent(slug)) return; // stop cascading upward
+        if (isIndependent(slug)) return;
 
         const label = getLabel(slug);
         if (!label) return;
 
         const parents = parseList(label.dataset.parents);
-
         parents.forEach(function (parentSlug) {
-
             const parentCheckboxes = getCheckboxes(parentSlug);
             if (!parentCheckboxes.length) return;
-
             parentCheckboxes.forEach(function (cb) {
                 if (!cb.checked) cb.checked = true;
             });
-
-            activateParents(parentSlug);
+            activateParents(parentSlug, visited);
         });
     }
+
 
     /*
      * -----------------------------------------
      * Toggle children recursively (DOWNWARD)
      * -----------------------------------------
      */
-    function toggleChildren(slug, state) {
-        const labels = document.querySelectorAll(
-            '[data-block="' + CSS.escape(slug) + '"]'
-        );
+    function toggleChildren(slug, state, visited = new Set()) {
+        if (visited.has(slug)) return;
+        visited.add(slug);
+
+        const labels = document.querySelectorAll('[data-block="' + CSS.escape(slug) + '"]');
         if (!labels.length) return;
 
         const children = parseList(labels[0].dataset.children);
 
         labels.forEach(function (label) {
-            const cb =
-                label.querySelector('input[type="checkbox"]');
+            const cb = label.querySelector('input[type="checkbox"]');
             if (cb) cb.checked = state;
         });
 
         children.forEach(function (childSlug) {
-            toggleChildren(childSlug, state);
+            toggleChildren(childSlug, state, visited);
         });
     }
 
@@ -113,51 +112,41 @@ document.addEventListener('DOMContentLoaded', function () {
      * Only if no child is still checked
      * -----------------------------------------
      */
-    function deactivateParents(slug) {
+    function deactivateParents(slug, visited = new Set()) {
+        if (visited.has(slug)) return;
+        visited.add(slug);
 
-        if (isIndependent(slug)) return; // stop cascading upward
+        if (isIndependent(slug)) return;
 
         const label = getLabel(slug);
         if (!label) return;
 
         const parents = parseList(label.dataset.parents);
-
         parents.forEach(function (parentSlug) {
-
             const parentLabel = getLabel(parentSlug);
             if (!parentLabel) return;
 
-            // Find all blocks that list this parent
             const allLabels = document.querySelectorAll('[data-block]');
             let anyChecked = false;
-
             allLabels.forEach(function (lbl) {
-
                 const parentList = parseList(lbl.dataset.parents);
-
                 if (parentList.includes(parentSlug)) {
-
                     const cb = lbl.querySelector('input[type="checkbox"]');
-                    if (cb && cb.checked) {
-                        anyChecked = true;
-                    }
+                    if (cb && cb.checked) anyChecked = true;
                 }
             });
 
-            // If no child is checked → deactivate parent
             if (!anyChecked) {
-
                 const parentCheckboxes = getCheckboxes(parentSlug);
                 if (!parentCheckboxes.length) return;
-
                 parentCheckboxes.forEach(function (cb) {
                     cb.checked = false;
                 });
-
-                deactivateParents(parentSlug);
+                deactivateParents(parentSlug, visited);
             }
         });
     }
+
 
     /*
      * -----------------------------------------

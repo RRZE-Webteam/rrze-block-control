@@ -56,6 +56,13 @@ function blockControlPluginActivation(): void
     blockControlCheckSystemRequirements();
     blockControlIncludeAutoloader();
 
+    // Initialize blacklist option only if not yet present
+    add_option('rrze_block_control_blacklist', [
+        'pluginVersion' => '1.0.0',
+        'userGenerated' => false,
+        'blacklist' => [],
+    ]);
+
     // Create initial snapshot of all currently registered blocks
     // so that no admin notice is shown on first installation
     $registry = new \RRZE\BlockControl\Blocks\BlockRegistry();
