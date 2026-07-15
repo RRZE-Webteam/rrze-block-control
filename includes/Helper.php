@@ -31,7 +31,7 @@ class Helper
             return;
         }
         if (is_array($input) || is_object($input)) {
-            $input = print_r($input, true);
+            $input = print_r($input, true); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
         }
         switch (strtolower($level)) {
             case 'e':
@@ -49,8 +49,8 @@ class Helper
             default:
                 $level = 'Info';
         }
-        error_log(
-            date("[d-M-Y H:i:s \U\T\C]")
+        error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            gmdate("[d-M-Y H:i:s \U\T\C]")
             . " WP $level: "
             . basename(__FILE__) . ' '
             . $input

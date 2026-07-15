@@ -121,15 +121,15 @@ function blockControlCheckSystemRequirements(): void
 {
     $error = '';
     if (version_compare(PHP_VERSION, RRZE_BLOCKCONTROL_PHP_VERSION, '<')) {
-        $error = sprintf(__('Your server is running PHP version %s. Please upgrade at least to PHP version %s.', 'rrze-block-control'), PHP_VERSION, RRZE_BLOCKCONTROL_PHP_VERSION);
+        $error = sprintf(__('Your server is running PHP version %2$s. Please upgrade at least to PHP version %s.', 'rrze-block-control'), PHP_VERSION, RRZE_BLOCKCONTROL_PHP_VERSION);
     }
 
     if (version_compare($GLOBALS['wp_version'], RRZE_BLOCKCONTROL_WP_VERSION, '<')) {
-        $error = sprintf(__('Your Wordpress version is %s. Please upgrade at least to Wordpress version %s.', 'rrze-block-control'), $GLOBALS['wp_version'], RRZE_BLOCKCONTROL_WP_VERSION);
+        $error = sprintf(__('Your Wordpress version is %2$s. Please upgrade at least to Wordpress version %s.', 'rrze-block-control'), $GLOBALS['wp_version'], RRZE_BLOCKCONTROL_WP_VERSION);
     }
 
     if (!empty($error)) {
         deactivate_plugins(plugin_basename(__FILE__), FALSE, TRUE);
-        wp_die($error);
+        wp_die(esc_html($error));
     }
 }
