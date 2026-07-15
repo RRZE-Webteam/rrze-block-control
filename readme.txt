@@ -1,12 +1,16 @@
-=== RRZE Block Control ===
-Contributors: rrzeweb
-Tags: blocks, block editor, gutenberg, user roles, permissions
+=== Plugin Name: RRZE Block Control ===
+Version: 1.1.0
+Plugin URI:
+GitHub Issue URL:
+Author: RRZE-Webteam <webmaster@fau.de>
+Author URI: https://www.wp.rrze.fau.de
+Licence: GNU General Public License v3
+Licence URI: http://www.gnu.org/licenses/gpl-3.0.html
 Requires at least: 6.7
-Tested up to: 6.8
+Tested up to: 7.0
 Requires PHP: 8.2
-Stable tag: 1.1.0
-License: GPL-3.0-or-later
-License URI: https://www.gnu.org/licenses/gpl-3.0.html
+Text Domain: rrze-block-control
+Tags: blocks, block editor, gutenberg, user roles, permissions
 
 Control which blocks are available per user role in the WordPress block editor.
 
