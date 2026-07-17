@@ -14,8 +14,6 @@
 
 namespace RRZE\BlockControl;
 
-use RRZE\BlockControl\Main;
-
 defined('ABSPATH') || exit;
 
 const RRZE_BLOCKCONTROL_PHP_VERSION = '8.2';
@@ -26,6 +24,7 @@ const RRZE_BLOCKCONTROL_WP_VERSION = '6.7';
 // ==================================================
 add_action('plugins_loaded', __NAMESPACE__ . '\\blockControlInit');
 add_action('init', __NAMESPACE__ . '\\blockControlLoadTextdomain');
+add_action('wp_initialize_site', __NAMESPACE__ . '\\blockControlInitializeSite');
 
 register_activation_hook(__FILE__, __NAMESPACE__ . '\\blockControlPluginActivation');
 register_deactivation_hook(__FILE__, __NAMESPACE__ . '\\blockControlPluginDeactivation');
@@ -43,7 +42,7 @@ register_deactivation_hook(__FILE__, __NAMESPACE__ . '\\blockControlPluginDeacti
 function blockControlInit(): void
 {
     blockControlIncludeAutoloader();
-
+    blockControlEnsureOption(); // idempotent — runs on every request
     new Main();
 }
 
@@ -56,12 +55,7 @@ function blockControlPluginActivation(): void
     blockControlCheckSystemRequirements();
     blockControlIncludeAutoloader();
 
-    // Initialize blacklist option only if not yet present
-    add_option('rrze_block_control_blacklist', [
-        'pluginVersion' => '1.0.0',
-        'userGenerated' => false,
-        'blacklist' => [],
-    ]);
+    blockControlEnsureOption(); // ← statt inline add_option()
 
     // Create initial snapshot of all currently registered blocks
     // so that no admin notice is shown on first installation
@@ -132,4 +126,29 @@ function blockControlCheckSystemRequirements(): void
         deactivate_plugins(plugin_basename(__FILE__), FALSE, TRUE);
         wp_die(esc_html($error));
     }
+}
+
+/**
+ * Ensures the blacklist option exists for the current site.
+ * Safe to call on every request — add_option() does nothing if the option already exists.
+ */
+function blockControlEnsureOption(): void
+{
+    add_option('rrze_block_control_blacklist', [
+        'pluginVersion' => '1.0.0',
+        'userGenerated' => false,
+        'blacklist' => [],
+    ]);
+}
+
+/**
+ * Initializes the blacklist option for a newly created site in a multisite network.
+ *
+ * @param \WP_Site $new_site
+ */
+function blockControlInitializeSite(\WP_Site $new_site): void
+{
+    switch_to_blog((int) $new_site->blog_id);
+    blockControlEnsureOption();
+    restore_current_blog();
 }
