@@ -1,3 +1,10 @@
+[![Aktuelle Version](https://img.shields.io/github/package-json/v/rrze-webteam/rrze-block-control/main?label=Version)](https://github.com/RRZE-Webteam/rrze-block-control)
+[![Release Version](https://img.shields.io/github/v/release/rrze-webteam/rrze-block-control?label=Release+Version)](https://github.com/rrze-webteam/rrze-block-control/releases/)
+[![GitHub License](https://img.shields.io/github/license/rrze-webteam/rrze-block-control)](https://github.com/RRZE-Webteam/rrze-block-control)
+[![GitHub issues](https://img.shields.io/github/issues/RRZE-Webteam/rrze-block-control)](https://github.com/RRZE-Webteam/rrze-block-control/issues)
+
+
+
 # RRZE Block Control
 
 RRZE Block Control helps WordPress administrators keep the block editor focused.  

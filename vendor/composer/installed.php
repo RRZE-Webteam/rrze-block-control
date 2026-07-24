@@ -3,7 +3,7 @@
         'name' => 'rrze/block-control',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => 'ac0c58dcdad1cd752a8b5494fcce80c0eddcb94f',
+        'reference' => '6eec8f541156d7da4c735c4cb475665c467d884d',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'rrze/block-control' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => 'ac0c58dcdad1cd752a8b5494fcce80c0eddcb94f',
+            'reference' => '6eec8f541156d7da4c735c4cb475665c467d884d',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

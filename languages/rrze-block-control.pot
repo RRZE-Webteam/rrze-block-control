@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: RRZE Block Control\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-03-12 08:34+0000\n"
+"POT-Creation-Date: 2026-07-13 12:12+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: \n"
@@ -16,11 +16,11 @@ msgstr ""
 "X-Loco-Version: 2.8.1; wp-6.9.1; php-8.3.23\n"
 "X-Domain: rrze-block-control"
 
-#: includes/Settings/SettingsPage.php:111
+#: includes/Settings/SettingsPage.php:134
 msgid "Administrators are always allowed to use all blocks."
 msgstr ""
 
-#: includes/Settings/SettingsPage.php:327
+#: includes/Settings/SettingsPage.php:358
 msgid "Available blocks"
 msgstr ""
 
@@ -34,7 +34,7 @@ msgid ""
 "editor."
 msgstr ""
 
-#: includes/Settings/SettingsPage.php:390
+#: includes/Settings/SettingsPage.php:437
 msgid "Hide all blocks"
 msgstr ""
 
@@ -48,11 +48,11 @@ msgid ""
 "roles."
 msgstr ""
 
-#: includes/Settings/SettingsPage.php:328
+#: includes/Settings/SettingsPage.php:359
 msgid "Only selected blocks are available in the block editor."
 msgstr ""
 
-#: includes/Settings/SettingsPage.php:137
+#: includes/Settings/SettingsPage.php:160
 msgid "Reset user role to all visible"
 msgstr ""
 
@@ -61,7 +61,7 @@ msgid "Review settings"
 msgstr ""
 
 #. Name of the plugin
-#: includes/Settings/SettingsPage.php:109
+#: includes/Settings/SettingsPage.php:127
 msgid "RRZE Block Control"
 msgstr ""
 
@@ -73,35 +73,39 @@ msgstr ""
 msgid "RRZE Webteam"
 msgstr ""
 
-#: includes/Settings/SettingsPage.php:131
+#: includes/Settings/SettingsPage.php:154
 msgid "Save settings"
 msgstr ""
 
-#: includes/Settings/SettingsPage.php:287
+#: includes/Settings/SettingsPage.php:320
 msgid "Select the user role you want to configure:"
 msgstr ""
 
-#: includes/Settings/SettingsPage.php:110
+#: includes/Settings/SettingsPage.php:133
 msgid ""
 "Select which blocks should be available for user roles in the block editor."
 msgstr ""
 
-#: includes/Blocks/RestrictionNotice.php:61
+#: includes/Settings/SettingsPage.php:130
+msgid "Settings saved."
+msgstr ""
+
+#: includes/Blocks/RestrictionNotice.php:63
 msgid "Some blocks are not available due to your user role."
 msgstr ""
 
-#: includes/Settings/SettingsPage.php:283
+#: includes/Settings/SettingsPage.php:316
 msgid "User role"
 msgstr ""
 
-#: rrze-block-control.php:117
+#: rrze-block-control.php:124
 #, php-format
 msgid ""
 "Your server is running PHP version %s. Please upgrade at least to PHP "
 "version %s."
 msgstr ""
 
-#: rrze-block-control.php:121
+#: rrze-block-control.php:128
 #, php-format
 msgid ""
 "Your Wordpress version is %s. Please upgrade at least to Wordpress version "

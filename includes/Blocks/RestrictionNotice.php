@@ -43,6 +43,8 @@ class RestrictionNotice
             return;
         }
 
+        $noticePath = dirname(__DIR__, 2) . '/assets/js/editor-notice.js';
+
         wp_enqueue_script(
             'rrze-bc-editor-notice',
             plugins_url(
@@ -50,7 +52,7 @@ class RestrictionNotice
                 dirname(__DIR__, 2) . '/rrze-block-control.php'
             ),
             ['wp-data'],
-            '1.0',
+            file_exists($noticePath) ? filemtime($noticePath) : '1.0.0',
             true
         );
 

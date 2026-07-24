@@ -31,8 +31,22 @@ class SettingsPage
         $this->registry = $registry;
         add_action('admin_menu', [$this, 'registerSettingsPage']);
         add_action('admin_enqueue_scripts', [$this, 'enqueueAdminStyles']);
-
+        add_action('admin_init', [$this, 'handleFormSubmit']);
     }
+
+    /**
+     * Block slugs that are excluded from parent/child cascade toggling.
+     * These blocks can be toggled independently regardless of their parent state.
+     *
+     * @return string[]
+     */
+    private function getIndependentBlockSlugs(): array
+    {
+        return [
+            'rrze-elements/accordions',
+        ];
+    }
+
 
     /**
      * Enqueue admin CSS for the settings page.
@@ -49,20 +63,27 @@ class SettingsPage
             return;
         }
 
+        $cssPath = dirname(__DIR__, 2) . '/assets/css/admin.css';
+        $jsPath  = dirname(__DIR__, 2) . '/assets/js/admin.js';
+
         wp_enqueue_style(
             'rrze-block-control-admin',
             plugins_url('assets/css/admin.css', dirname(__DIR__, 2) . '/rrze-block-control.php'),
             [],
-            filemtime(dirname(__DIR__, 2) . '/assets/css/admin.css')
+            file_exists($cssPath) ? filemtime($cssPath) : '1.0.0'
         );
 
         wp_enqueue_script(
             'rrze-block-control-admin-js',
             plugins_url('assets/js/admin.js', dirname(__DIR__, 2) . '/rrze-block-control.php'),
             [],
-            filemtime(dirname(__DIR__, 2) . '/assets/js/admin.js'),
-            true
+            file_exists($jsPath) ? filemtime($jsPath) : '1.0.0', true
         );
+
+        wp_localize_script('rrze-block-control-admin-js',
+            'rrze_block_control', [
+                'independentBlocks' => $this->getIndependentBlockSlugs(),
+            ]);
     }
 
 
@@ -99,14 +120,16 @@ class SettingsPage
     public function renderSettingsPage(): void
     {
         $selectedRole = $this->getSelectedRole();
-
-        $this->handleFormSubmit($selectedRole);
-
         $blocksByCategory = $this->getRegisteredBlocksByCategory();
         $restrictedBlockSlugs = $this->getRestrictedBlockSlugsForRole($selectedRole);
 
         echo '<div class="wrap">';
         echo '<h1>' . esc_html(__('RRZE Block Control', 'rrze-block-control')) . '</h1>';
+        if (isset($_GET['bc_saved']) && $_GET['bc_saved'] === '1') {
+            echo '<div class="notice notice-success is-dismissible"><p>';
+            echo esc_html__('Settings saved.', 'rrze-block-control');
+            echo '</p></div>';
+        }
         echo '<p>' . esc_html(__('Select which blocks should be available for user roles in the block editor.', 'rrze-block-control')) . '</p>';
         echo '<p>' . esc_html(__('Administrators are always allowed to use all blocks.', 'rrze-block-control')) . '</p>';
 
@@ -152,7 +175,7 @@ class SettingsPage
      *
      * @return string WordPress role slug used as the current settings context.
      */
-    public function getSelectedRole(): string
+    private function getSelectedRole(): string
     {
         $roles = get_editable_roles();
         unset($roles['administrator']);
@@ -174,19 +197,17 @@ class SettingsPage
     /**
      * Handles the submission of the Block Control settings form.
      *
-     * This method processes the submitted block selection for the currently
-     * selected role. It performs basic request checks, verifies user permissions
-     * and nonce validity, sanitizes the submitted block slugs and persists the
-     * selection via the Settings class.
+     * Hooked into admin_init so the redirect runs before any HTML output.
+     * Processes save and reset actions for the selected role.
      *
-     * If the form was not submitted or any security check fails, the method
-     * returns early without performing any action.
-     *
-     * @param string $selectedRole The role for which the block selection is saved.
      * @return void
      */
-    public function handleFormSubmit(string $selectedRole): void
+    public function handleFormSubmit(): void
     {
+        if (!isset($_GET['page']) || $_GET['page'] !== 'rrze-block-control') {
+            return;
+        }
+
         $isSave = isset($_POST['rrze_block_control_submit']);
         $isReset = isset($_POST['rrze_block_control_reset_role']);
 
@@ -200,16 +221,22 @@ class SettingsPage
 
         //Nonce check
         if (!isset($_POST['rrze_block_control_nonce']) ||
-            !wp_verify_nonce($_POST['rrze_block_control_nonce'], 'rrze_block_control_save')
+            !wp_verify_nonce(wp_unslash($_POST['rrze_block_control_nonce']), 'rrze_block_control_save')
         ) {
             return;
 
         }
 
+        $selectedRole = $this->getSelectedRole();
+
         if ($isReset) {
             $this->settings->resetRole($selectedRole);
-            //$this->registry->markNewBlocksAsSeen();
-            return;
+            wp_safe_redirect(add_query_arg([
+                'page'    => 'rrze-block-control',
+                'role'    => $selectedRole,
+                'bc_saved' => '1',
+            ], admin_url('options-general.php')));
+            exit;
         }
 
         $rawBlocks = $_POST['blocks'] ?? [];
@@ -221,7 +248,6 @@ class SettingsPage
         $allowed = array_flip($allSlugs);
 
         $sanitizedBlockSlugs = [];
-
         foreach ($rawBlocks as $slug) {
             $slug = sanitize_text_field(wp_unslash($slug));
             if (isset($allowed[$slug])) {
@@ -232,6 +258,13 @@ class SettingsPage
         $restrictedBlockSlugs = array_values(array_diff($allSlugs, $sanitizedBlockSlugs));
 
         $this->settings->saveRestrictedBlockSlugsForRole($selectedRole, $restrictedBlockSlugs);
+
+        wp_safe_redirect(add_query_arg([
+            'page'    => 'rrze-block-control',
+            'role'    => $selectedRole,
+            'bc_saved' => '1',
+        ], admin_url('options-general.php')));
+        exit;
 
     }
 
@@ -244,7 +277,7 @@ class SettingsPage
      *
      * @return array Blocks grouped by category, including slug and title.
      */
-    public function getRegisteredBlocksByCategory(): array
+    private function getRegisteredBlocksByCategory(): array
     {
         return $this->registry->getBlockSlugsByCategory();
 
@@ -261,7 +294,7 @@ class SettingsPage
      * @param string $role Role identifier (e.g. "author", "editor").
      * @return array List of restricted block slugs for the role.
      */
-    public function getRestrictedBlockSlugsForRole(string $role): array
+    private function getRestrictedBlockSlugsForRole(string $role): array
     {
         return $this->settings->getBlockSlugsForRole($role);
     }
@@ -273,7 +306,7 @@ class SettingsPage
      * @param string $selectedRole Currently selected role.
      * @return void
      */
-    public function renderRoleSelector(string $selectedRole): void
+    private function renderRoleSelector(string $selectedRole): void
     {
         $roles = get_editable_roles();
 
@@ -293,8 +326,6 @@ class SettingsPage
         echo '<div class="bc-role-selector">';
         echo '<select name="role" id="rrze-block-control-role" onchange="this.form.submit()">';
         foreach ($roles as $roleSlug => $roleData) {
-            $selected = ($roleSlug === $selectedRole) ? 'selected' : '';
-
             echo '<option value="' . esc_attr($roleSlug) . '" ' . selected($roleSlug, $selectedRole, false) . '>';
             echo esc_html(translate_user_role($roleData['name'])); //shows correct language in select field
             echo '</option>';
@@ -321,7 +352,7 @@ class SettingsPage
      * @param array $restrictedBlockSlugs Restricted block slugs for the selected role.
      * @return void
      */
-    public function renderBlockSlugList(array $blocksByCategory, array $restrictedBlockSlugs): void
+    private function renderBlockSlugList(array $blocksByCategory, array $restrictedBlockSlugs): void
     {
         echo '<div class="bc-block-slug-list">';
         echo '<h2>' . esc_html(__('Available blocks', 'rrze-block-control')) . '</h2>';
@@ -330,65 +361,80 @@ class SettingsPage
 
         foreach ($blocksByCategory as $category => $blocks) {
 
-
             $label = Helper::getCategoryLabel($category);
 
-            echo '<fieldset  class="bc-block-category">';
-            echo '<legend><strong>' . esc_html($label) . '</strong></legend>';
+            echo '<fieldset class="bc-block-category">';
+            echo '<legend><strong>' . esc_html($label) .
+                '</strong></legend>';
             echo '<div class="bc-block-grid">';
 
-            /*
-             * ---------------------------------------
-             * parent-child structure
-             * ---------------------------------------
-             */
-
             $childrenMap = $this->buildChildrenMap($blocks);
+            $rootBlocks = [];
+            $childBlocks = [];
+
+            $slugsInCategory = array_column($blocks, 'slug');
 
             foreach ($blocks as $block) {
-
-                $slug = $block['slug'];
-                $title = $block['title'] ?? '';
-
-                if ($title === '') {
-                    continue;
-                }
-                $restrictedMap = array_flip($restrictedBlockSlugs);
-                $isRestricted = isset($restrictedMap[$slug]);
-                $isChecked = !$isRestricted;
-                $classes = 'bc-block-item' . ($isChecked ? ' is-checked' : '');
-
-                $data = ' data-block="' . esc_attr($slug) . '"';
-
-
-                //If block has children in this category
-                if (!empty($childrenMap[$slug])) {
-                    $data .= ' data-children="' . esc_attr(implode(',', $childrenMap[$slug])) . '"';
-                }
-
-                // If block has parent
                 if (!empty($block['parent'])) {
-                    $data .= ' data-parents="' . esc_attr(implode(',', $block['parent'])) . '"';
-                    $classes .= ' bc-block-item-child';
+                    $parentInCategory = false;
+                    foreach ($block['parent'] as $parentSlug) {
+                        if (in_array($parentSlug, $slugsInCategory,
+                            true)) {
+                            $parentInCategory = true;
+                            break;
+                        }
+                    }
+                    if ($parentInCategory) {
+                        foreach ($block['parent'] as $parentSlug) {
+                            $childBlocks[$parentSlug][] = $block;
+                        }
+                    } else {
+                        // Parent is in a different category — treat as root
+                        $rootBlocks[] = $block;
+                    }
+                } else {
+                    $rootBlocks[] = $block;
                 }
-
-                echo '<label class="' . esc_attr($classes) . '"' . $data . '>';
-                echo '<input type="checkbox" name="blocks[]" value="' . esc_attr($slug) . '" ' . checked($isChecked, true, false) . '>';
-                echo ' <span class="bc-block-title">' . esc_html($title) . '</span>';
-                echo '</label>';
             }
 
-            echo '</div>';
 
+            $rootBlocksWithChildren = [];
+            $rootBlocksWithoutChildren = [];
+
+            foreach ($rootBlocks as $block) {
+                if (!empty($childBlocks[$block['slug']])) {
+                    $rootBlocksWithChildren[] = $block;
+                } else {
+                    $rootBlocksWithoutChildren[] = $block;
+                }
+            }
+
+            // Standalone root blocks in grid
+            foreach ($rootBlocksWithoutChildren as $block) {
+                $this->renderBlockItem($block, $restrictedBlockSlugs,
+                    $childrenMap);
+            }
+
+            echo '</div>'; // close .bc-block-grid
+
+            // Parent-child groups below grid
+            if (!empty($rootBlocksWithChildren)) {
+                echo '<div class="bc-block-parent-groups">';
+                foreach ($rootBlocksWithChildren as $block) {
+                    echo '<div class="bc-block-group">';
+                    $this->renderBlockItemRecursive($block,
+                        $restrictedBlockSlugs, $childrenMap, $childBlocks);
+                    echo '</div>';
+                }
+                echo '</div>';
+            }
 
             // Select toggle
             echo '<div class="bc-category-actions">';
             echo '<button type="button" class="bc-select-all-category bc-toggle">';
             echo '<span class="bc-toggle-knob" aria-hidden="true"></span>';
             echo '</button>';
-            echo '<span class="bc-toggle-label">'
-                . esc_html__('Hide all blocks', 'rrze-block-control')
-                . '</span>';
+            echo '<span class="bc-toggle-label">' . esc_html__('Hide all blocks', 'rrze-block-control') . '</span>';
             echo '</div>';
 
             echo '</fieldset>';
@@ -396,20 +442,18 @@ class SettingsPage
         }
     }
 
-        /**
-         * Builds a map of parent block slugs to their child block slugs.
-         *
-         * This allows the UI to know which blocks depend on others.
-         *
-         * @param array $blocks List of blocks in the current category.
-         * @return array Map of parentSlug => [childSlug, childSlug]
-         */
-        private function buildChildrenMap(array $blocks): array
+
+    /**
+     * Builds a map of parent block slugs to their child block slugs.
+     *
+     * @param array $blocks List of blocks in the current category.
+     * @return array Map of parentSlug => [childSlug, childSlug]
+     */
+    private function buildChildrenMap(array $blocks): array
     {
         $map = [];
 
         foreach ($blocks as $block) {
-
             foreach ($block['parent'] ?? [] as $parentSlug) {
                 $map[$parentSlug][] = $block['slug'];
             }
@@ -418,7 +462,101 @@ class SettingsPage
         return $map;
     }
 
+
+    /**
+     * Renders a block item and recursively renders its children.
+     *
+     * @param array $block
+     * @param array $restrictedBlockSlugs
+     * @param array $childrenMap
+     * @param array $childBlocks
+     * @return void
+     */
+    private function renderBlockItemRecursive(array $block, array $restrictedBlockSlugs, array $childrenMap, array $childBlocks, array &$visited = []):
+    void
+    {
+        $slug = $block['slug'];
+
+        if (isset($visited[$slug])) {
+            return;
+        }
+        $visited[$slug] = true;
+
+        $this->renderBlockItem($block, $restrictedBlockSlugs, $childrenMap);
+
+        if (!empty($childBlocks[$block['slug']])) {
+            echo '<div class="bc-block-children">';
+            foreach ($childBlocks[$block['slug']] as $child) {
+                $this->renderBlockItemRecursive($child,
+                    $restrictedBlockSlugs, $childrenMap, $childBlocks, $visited);
+            }
+            echo '</div>';
+        }
+    }
+
+
+    /**
+     * Renders a single block item as a labeled checkbox.
+     *
+     * @param array $block Block data (slug, title,parent, description).
+     * @param array $restrictedBlockSlugs Slugs restricted for the current role.
+     * @param array $childrenMap Map of parent slug to child slugs.
+     * @return void
+     */
+    private function renderBlockItem(array $block, array $restrictedBlockSlugs, array $childrenMap): void
+    {
+        $slug = $block['slug'];
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            echo '<!-- ' . esc_html($slug) . ' | parents: ' .
+                esc_html(json_encode($block['parent'])) . ' -->';
+        }
+
+        $title = $block['title'] ?? '';
+
+        if ($title === '') {
+            return;
+        }
+
+        $restrictedMap = array_flip($restrictedBlockSlugs);
+        $isRestricted = isset($restrictedMap[$slug]);
+        $isChecked = !$isRestricted;
+        $classes = 'bc-block-item' . ($isChecked ? ' is-checked' :
+                '');
+
+        $data = ' data-block="' . esc_attr($slug) . '"';
+
+        if (!empty($childrenMap[$slug])) {
+            $data .= ' data-children="' . esc_attr(implode(',',
+                    $childrenMap[$slug])) . '"';
+        }
+
+        if (!empty($block['parent'])) {
+            $data .= ' data-parents="' . esc_attr(implode(',',
+                    $block['parent'])) . '"';
+            $classes .= ' bc-block-item-child';
+        }
+
+        $description = $block['description'] ?? '';
+
+        echo '<label class="' . esc_attr($classes) . '"' . $data . '>';
+        echo '<input type="checkbox" name="blocks[]" value="' .
+            esc_attr($slug) . '" ' . checked($isChecked, true, false) . '>';
+        echo ' <span class="bc-block-title">' . esc_html($title) . '</span>';
+
+        if ($description !== '') {
+            echo '<span class="bc-block-info" tabindex="0">';
+            echo '<span class="dashicons dashicons-info-outline bc-block-info-trigger" aria-hidden="true"></span>';
+            echo '<span class="bc-block-tooltip" role="tooltip">';
+            echo '<span class="bc-block-tooltip-text">' .
+                esc_html($description) . '</span>';
+            echo '</span>';
+            echo '</span>';
+        }
+
+        echo '</label>';
+    }
 }
+
 
 
 

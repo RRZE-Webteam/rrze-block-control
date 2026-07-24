@@ -134,7 +134,7 @@ class AdminNotice
         }
 
         if (!isset($_GET['_wpnonce']) ||
-                !wp_verify_nonce(wp_unslash($_GET['_wpnonce']), 'rrze_block_control_dismiss')
+                !wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'])), 'rrze_block_control_dismiss')
         ) {
             return;
         }

@@ -51,9 +51,6 @@ class Settings
                 'userGenerated' => false,
                 'blacklist' => [],
             ];
-
-            update_option('rrze_block_control_blacklist', $blacklistConfig); //
-
         }
 
         $this->blacklist = $blacklistConfig;
@@ -74,6 +71,7 @@ class Settings
      */
     public function getBlockSlugsForRole(string $role): array
     {
+        $role = sanitize_key($role);
         $blacklistConfig = $this->getBlacklist();
         $roleBlacklist = $blacklistConfig['blacklist'] ?? [];
 
@@ -96,6 +94,7 @@ class Settings
      */
     public function saveRestrictedBlockSlugsForRole(string $role, array $blocks): void
     {
+        $role = sanitize_key($role);
         $sanitizedBlockSlugs = array_values
         (array_filter(
                 array_map('sanitize_text_field', $blocks)
@@ -123,6 +122,7 @@ class Settings
      */
     public function resetRole(string $roleSlug): void
     {
+        $roleSlug = sanitize_key($roleSlug);
         $blacklistConfig = $this->getBlacklist();
 
         if (!isset( $blacklistConfig['blacklist'][$roleSlug])) {

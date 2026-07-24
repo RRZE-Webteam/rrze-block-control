@@ -65,7 +65,7 @@ class BlockControl
         $restricted = $this->settings->getBlockSlugsForRole($role);
 
         if (empty($restricted)) {
-            return true;
+            return $allowedBlocks;
         }
 
         $allBlocks = $this->registry->getAllBlockSlugs();
@@ -90,7 +90,6 @@ class BlockControl
             return false;
         }
 
-        // Option im Backend (Checkbox) oder Filter, standardmäßig false.
         $filterAdmins = (bool) get_option('rrze_block_control_filter_admins', false);
         $filterAdmins = apply_filters('rrze_block_control_filter_admins', $filterAdmins);
 

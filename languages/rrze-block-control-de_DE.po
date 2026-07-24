@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: RRZE Block Control\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-02-09 08:07+0000\n"
-"PO-Revision-Date: 2026-03-12 08:35+0000\n"
+"PO-Revision-Date: 2026-07-13 12:33+0000\n"
 "Last-Translator: \n"
 "Language-Team: Deutsch\n"
 "Language: de_DE\n"
@@ -12,14 +12,14 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Loco https://localise.biz/\n"
-"X-Loco-Version: 2.8.1; wp-6.9.1; php-8.3.23\n"
+"X-Loco-Version: 2.8.5; wp-7.0.1; php-8.3.30\n"
 "X-Domain: rrze-block-control"
 
-#: includes/Settings/SettingsPage.php:111
+#: includes/Settings/SettingsPage.php:134
 msgid "Administrators are always allowed to use all blocks."
 msgstr "Administratoren dürfen immer alle Blöcke verwenden."
 
-#: includes/Settings/SettingsPage.php:327
+#: includes/Settings/SettingsPage.php:358
 #, fuzzy
 #| msgid "Visible blocks"
 msgid "Available blocks"
@@ -34,10 +34,10 @@ msgid ""
 "Control which blocks are available per user role in the WordPress block "
 "editor."
 msgstr ""
-"Steuern Sie, welche Blöcke pro Benutzerrolle im WordPress-Block-Editor "
-"verfügbar sind."
+"Steuere, welche Blöcke pro Benutzerrolle im WordPress-Block-Editor verfügbar "
+"sind."
 
-#: includes/Settings/SettingsPage.php:390
+#: includes/Settings/SettingsPage.php:437
 #| msgid "Hide blocks"
 msgid "Hide all blocks"
 msgstr "Alle Blöcke ausblenden"
@@ -54,15 +54,15 @@ msgid ""
 "New blocks are available on this website. Check the block settings for user "
 "roles."
 msgstr ""
-"Auf dieser Website sind neue Blöcke verfügbar. Überprüfen Sie die "
+"Auf dieser Website sind neue Blöcke verfügbar. Überprüfe die "
 "Blockeinstellungen für Benutzerrollen."
 
-#: includes/Settings/SettingsPage.php:328
+#: includes/Settings/SettingsPage.php:359
 #| msgid "Only selected blocks are visible in the block editor."
 msgid "Only selected blocks are available in the block editor."
 msgstr "Nur mit Haken ausgewählte Blöcke sind im Block-Editor verfügbar."
 
-#: includes/Settings/SettingsPage.php:137
+#: includes/Settings/SettingsPage.php:160
 #| msgid "Reset user role all visible"
 msgid "Reset user role to all visible"
 msgstr "Alle Blöcke dieser Nutzerrolle auf sichtbar zurücksetzen"
@@ -72,7 +72,7 @@ msgid "Review settings"
 msgstr "Einstellungen"
 
 #. Name of the plugin
-#: includes/Settings/SettingsPage.php:109
+#: includes/Settings/SettingsPage.php:127
 msgid "RRZE Block Control"
 msgstr ""
 
@@ -84,48 +84,51 @@ msgstr "RRZE Block Control: Neue Blöcke verfügbar!"
 msgid "RRZE Webteam"
 msgstr ""
 
-#: includes/Settings/SettingsPage.php:131
+#: includes/Settings/SettingsPage.php:154
 msgid "Save settings"
 msgstr "Einstellungen speichern"
 
-#: includes/Settings/SettingsPage.php:287
+#: includes/Settings/SettingsPage.php:320
 #| msgid "Select the role you want to configure:"
 msgid "Select the user role you want to configure:"
-msgstr "Wählen Sie die Rolle aus, die Sie bearbeiten möchten:"
+msgstr "Wähle die Rolle aus, die du bearbeiten möchtest:"
 
-#: includes/Settings/SettingsPage.php:110
-#, fuzzy
+#: includes/Settings/SettingsPage.php:133
 #| msgid ""
 #| "Select which blocks are available for this user role in the block editor."
 #| "\n"
 msgid ""
 "Select which blocks should be available for user roles in the block editor."
 msgstr ""
-"Wählen Sie aus, welche Blöcke für Benutzerrollen im Block-Editor zur "
-"Verfügung stehen sollen.\n"
+"Wähle aus, welche Blöcke für Benutzerrollen im Block-Editor zur Verfügung "
+"stehen sollen.\n"
 
-#: includes/Blocks/RestrictionNotice.php:61
+#: includes/Settings/SettingsPage.php:130
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#: includes/Blocks/RestrictionNotice.php:63
 msgid "Some blocks are not available due to your user role."
-msgstr "Einige Blöcke sind aufgrund Ihrer Benutzerrolle nicht verfügbar."
+msgstr "Einige Blöcke sind aufgrund deiner Benutzerrolle nicht verfügbar."
 
-#: includes/Settings/SettingsPage.php:283
+#: includes/Settings/SettingsPage.php:316
 msgid "User role"
 msgstr "Benutzerrolle"
 
-#: rrze-block-control.php:117
+#: rrze-block-control.php:124
 #, php-format
 msgid ""
 "Your server is running PHP version %s. Please upgrade at least to PHP "
 "version %s."
 msgstr ""
-"Ihr Server läuft mit PHP Version %s. Bitte aktualisieren Sie mindestens auf "
-"PHP Version %s."
+"Dein Server läuft mit PHP Version %s. Bitte aktualisiere mindestens auf PHP "
+"Version %s."
 
-#: rrze-block-control.php:121
+#: rrze-block-control.php:128
 #, php-format
 msgid ""
 "Your Wordpress version is %s. Please upgrade at least to Wordpress version "
 "%s."
 msgstr ""
-"Ihre WordPress-Version ist %s. Bitte aktualisieren Sie mindestens auf "
-"WordPress-Version %s."
+"Deine WordPress-Version ist %s. Bitte aktualisiere mindestens auf WordPress-"
+"Version %s."

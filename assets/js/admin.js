@@ -1,5 +1,12 @@
 document.addEventListener('DOMContentLoaded', function () {
 
+    const independentBlocks = (window.rrze_block_control &&
+        window.rrze_block_control.independentBlocks) || [];
+
+    function isIndependent(slug) {
+        return independentBlocks.includes(slug);
+    }
+
     /*
      * -----------------------------------------
      * Helper: Convert comma list to clean array
@@ -37,60 +44,67 @@ document.addEventListener('DOMContentLoaded', function () {
      * Get checkbox inside label by slug
      * -----------------------------------------
      */
-    function getCheckbox(slug) {
-        const label = getLabel(slug);
-        if (!label) return null;
-
-        return label.querySelector('input[type="checkbox"]');
+    function getCheckboxes(slug) {
+        if (!slug) return [];
+        try {
+            return Array.from(document.querySelectorAll('[data-block="' + CSS.escape(slug) + '"] input[type="checkbox"]'
+        ));
+        } catch (e) {
+            return [];
+        }
     }
+
 
     /*
      * -----------------------------------------
      * Activate parents recursively (UPWARD)
      * -----------------------------------------
      */
-    function activateParents(slug) {
+    function activateParents(slug, visited = new Set()) {
+        if (visited.has(slug)) return;
+        visited.add(slug);
+
+        if (isIndependent(slug)) return;
 
         const label = getLabel(slug);
         if (!label) return;
 
         const parents = parseList(label.dataset.parents);
-
         parents.forEach(function (parentSlug) {
-
-            const parentCheckbox = getCheckbox(parentSlug);
-            if (!parentCheckbox) return;
-
-            if (!parentCheckbox.checked) {
-                parentCheckbox.checked = true;
-            }
-
-            activateParents(parentSlug);
+            const parentCheckboxes = getCheckboxes(parentSlug);
+            if (!parentCheckboxes.length) return;
+            parentCheckboxes.forEach(function (cb) {
+                if (!cb.checked) cb.checked = true;
+            });
+            activateParents(parentSlug, visited);
         });
     }
+
 
     /*
      * -----------------------------------------
      * Toggle children recursively (DOWNWARD)
      * -----------------------------------------
      */
-    function toggleChildren(slug, state) {
+    function toggleChildren(slug, state, visited = new Set()) {
+        if (visited.has(slug)) return;
+        visited.add(slug);
 
-        const label = getLabel(slug);
-        if (!label) return;
+        const labels = document.querySelectorAll('[data-block="' + CSS.escape(slug) + '"]');
+        if (!labels.length) return;
 
-        const children = parseList(label.dataset.children);
+        const children = parseList(labels[0].dataset.children);
+
+        labels.forEach(function (label) {
+            const cb = label.querySelector('input[type="checkbox"]');
+            if (cb) cb.checked = state;
+        });
 
         children.forEach(function (childSlug) {
-
-            const childCheckbox = getCheckbox(childSlug);
-            if (!childCheckbox) return;
-
-            childCheckbox.checked = state;
-
-            toggleChildren(childSlug, state);
+            toggleChildren(childSlug, state, visited);
         });
     }
+
 
     /*
      * -----------------------------------------
@@ -98,54 +112,48 @@ document.addEventListener('DOMContentLoaded', function () {
      * Only if no child is still checked
      * -----------------------------------------
      */
-    function deactivateParents(slug) {
+    function deactivateParents(slug, visited = new Set()) {
+        if (visited.has(slug)) return;
+        visited.add(slug);
+
+        if (isIndependent(slug)) return;
 
         const label = getLabel(slug);
         if (!label) return;
 
         const parents = parseList(label.dataset.parents);
-
         parents.forEach(function (parentSlug) {
-
             const parentLabel = getLabel(parentSlug);
             if (!parentLabel) return;
 
-            // Find all blocks that list this parent
             const allLabels = document.querySelectorAll('[data-block]');
             let anyChecked = false;
-
             allLabels.forEach(function (lbl) {
-
                 const parentList = parseList(lbl.dataset.parents);
-
                 if (parentList.includes(parentSlug)) {
-
                     const cb = lbl.querySelector('input[type="checkbox"]');
-                    if (cb && cb.checked) {
-                        anyChecked = true;
-                    }
+                    if (cb && cb.checked) anyChecked = true;
                 }
             });
 
-            // If no child is checked → deactivate parent
             if (!anyChecked) {
-
-                const parentCheckbox = getCheckbox(parentSlug);
-                if (!parentCheckbox) return;
-
-                parentCheckbox.checked = false;
-
-                deactivateParents(parentSlug);
+                const parentCheckboxes = getCheckboxes(parentSlug);
+                if (!parentCheckboxes.length) return;
+                parentCheckboxes.forEach(function (cb) {
+                    cb.checked = false;
+                });
+                deactivateParents(parentSlug, visited);
             }
         });
     }
+
 
     /*
      * -----------------------------------------
      * Checkbox change handler
      * -----------------------------------------
      */
-    document.querySelectorAll('.bc-block-grid input[type="checkbox"]').forEach(function (checkbox) {
+    document.querySelectorAll('input[name="blocks[]"]').forEach(function (checkbox) {
 
         checkbox.addEventListener('change', function () {
 
@@ -180,7 +188,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const fieldset = button.closest('.bc-block-category');
             if (!fieldset) return;
 
-            const checkboxes = fieldset.querySelectorAll('.bc-block-grid input[type="checkbox"]');
+            const checkboxes = fieldset.querySelectorAll('input[name="blocks[]"]');
             const hideAll = !button.classList.contains('is-active');
 
             checkboxes.forEach(function (checkbox) {

@@ -6,15 +6,13 @@
  * description: Control which blocks are available per user role in the WordPress block editor.
  * Author: RRZE Webteam
  * Author URI: https://www.rrze.fau.de
- * Version: 1.0.1
+ * Version: 1.1.0
  * License: GPL3
  * Text domain: rrze-block-control
  * Domain Path: /languages
  */
 
 namespace RRZE\BlockControl;
-
-use RRZE\BlockControl\Main;
 
 defined('ABSPATH') || exit;
 
@@ -26,6 +24,7 @@ const RRZE_BLOCKCONTROL_WP_VERSION = '6.7';
 // ==================================================
 add_action('plugins_loaded', __NAMESPACE__ . '\\blockControlInit');
 add_action('init', __NAMESPACE__ . '\\blockControlLoadTextdomain');
+add_action('wp_initialize_site', __NAMESPACE__ . '\\blockControlInitializeSite');
 
 register_activation_hook(__FILE__, __NAMESPACE__ . '\\blockControlPluginActivation');
 register_deactivation_hook(__FILE__, __NAMESPACE__ . '\\blockControlPluginDeactivation');
@@ -43,7 +42,7 @@ register_deactivation_hook(__FILE__, __NAMESPACE__ . '\\blockControlPluginDeacti
 function blockControlInit(): void
 {
     blockControlIncludeAutoloader();
-
+    blockControlEnsureOption(); // idempotent — runs on every request
     new Main();
 }
 
@@ -55,6 +54,8 @@ function blockControlPluginActivation(): void
     blockControlLoadTextdomain();
     blockControlCheckSystemRequirements();
     blockControlIncludeAutoloader();
+
+    blockControlEnsureOption(); // ← statt inline add_option()
 
     // Create initial snapshot of all currently registered blocks
     // so that no admin notice is shown on first installation
@@ -114,15 +115,40 @@ function blockControlCheckSystemRequirements(): void
 {
     $error = '';
     if (version_compare(PHP_VERSION, RRZE_BLOCKCONTROL_PHP_VERSION, '<')) {
-        $error = sprintf(__('Your server is running PHP version %s. Please upgrade at least to PHP version %s.', 'rrze-block-control'), PHP_VERSION, RRZE_BLOCKCONTROL_PHP_VERSION);
+        $error = sprintf(__('Your server is running PHP version %2$s. Please upgrade at least to PHP version %s.', 'rrze-block-control'), PHP_VERSION, RRZE_BLOCKCONTROL_PHP_VERSION);
     }
 
     if (version_compare($GLOBALS['wp_version'], RRZE_BLOCKCONTROL_WP_VERSION, '<')) {
-        $error = sprintf(__('Your Wordpress version is %s. Please upgrade at least to Wordpress version %s.', 'rrze-block-control'), $GLOBALS['wp_version'], RRZE_BLOCKCONTROL_WP_VERSION);
+        $error = sprintf(__('Your Wordpress version is %2$s. Please upgrade at least to Wordpress version %s.', 'rrze-block-control'), $GLOBALS['wp_version'], RRZE_BLOCKCONTROL_WP_VERSION);
     }
 
     if (!empty($error)) {
         deactivate_plugins(plugin_basename(__FILE__), FALSE, TRUE);
-        wp_die($error);
+        wp_die(esc_html($error));
     }
+}
+
+/**
+ * Ensures the blacklist option exists for the current site.
+ * Safe to call on every request — add_option() does nothing if the option already exists.
+ */
+function blockControlEnsureOption(): void
+{
+    add_option('rrze_block_control_blacklist', [
+        'pluginVersion' => '1.0.0',
+        'userGenerated' => false,
+        'blacklist' => [],
+    ]);
+}
+
+/**
+ * Initializes the blacklist option for a newly created site in a multisite network.
+ *
+ * @param \WP_Site $new_site
+ */
+function blockControlInitializeSite(\WP_Site $new_site): void
+{
+    switch_to_blog((int) $new_site->blog_id);
+    blockControlEnsureOption();
+    restore_current_blog();
 }
